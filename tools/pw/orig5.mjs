@@ -1,0 +1,17 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p = await b.newPage({viewport:{width:1440,height:900}});
+const log=[];
+p.on('response', async r => { const u=r.url(); if (u.includes('outStatistics')||u.includes('queryAnalytic')) { let body=''; try{body=await r.text();}catch(e){} log.push({u:decodeURIComponent(u), body:body.slice(0,800)}); }});
+await p.goto('https://high-street.bitbucket.io/cost-burden/', {waitUntil:'networkidle', timeout:120000}).catch(e=>console.log('goto',e.message));
+await p.waitForTimeout(8000);
+await p.mouse.click(31,306); await p.waitForTimeout(1500);
+await p.mouse.click(113,381); await p.waitForTimeout(500);
+await p.keyboard.type('Pittsburgh, PA', {delay:60}); await p.waitForTimeout(3000);
+await p.keyboard.press('Enter'); await p.waitForTimeout(8000);
+await p.mouse.click(31,306); await p.waitForTimeout(30000);
+const mapBox = await p.evaluate(()=>{const c=[...document.querySelectorAll('.esri-view-root, .esri-view')].map(e=>{const r=e.getBoundingClientRect();return [e.className.slice(0,40),r.x,r.y,r.width,r.height]});return c;});
+console.log('MAPBOX', JSON.stringify(mapBox));
+console.log('CARDS', (await p.evaluate(()=>document.querySelector('#scorecards')?.innerText||'')).replace(/\n+/g,' | '));
+for (const l of log.slice(-4)) console.log('REQ', l.u.slice(0,1500), '\nRESP', l.body);
+await b.close();

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transportation Insecurity Analysis Tool (TIAT): archived unofficial copy</title>
+<meta name="description" content="Archived, unofficial static copy of the Transportation Insecurity Analysis Tool (Transportation Cost Burden by census tract and household profile, 2021 data). Not produced or endorsed by BTS or USDOT.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://tiat.egge.us/">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+<link rel="stylesheet" href="css/app.css">
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js" integrity="sha384-pbKNZbDshUsLnZMIVsn/t+j3xEY9PGfuX5Z22l5rcy/obXz3EwaMx1F5d9sRsJMn" crossorigin="anonymous"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<div id="archive-banner" role="note">
+  <strong>Archived unofficial copy, not produced or endorsed by BTS/USDOT.</strong>
+  <span>Captured <span id="banner-date">2026-12-06</span> from the public ArcGIS service.</span>
+  <span id="banner-datalumos">DataLumos archive record: forthcoming</span>
+  <button type="button" class="linkish" data-open="#dlg-downloads">Download the data</button>
+  <button type="button" class="linkish" data-open="#dlg-about">About this copy</button>
+</div>
+
+<header id="app-header">
+  <h1><span class="full">Transportation Insecurity Analysis Tool (TIAT)</span><span class="short">Transportation Insecurity Analysis</span></h1>
+  <div class="header-actions">
+    <div class="export-wrap">
+      <button id="export-btn" type="button" class="btn-export" aria-haspopup="true">EXPORT <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="m11 0 5 5-5 5V7c-5 0-6 2.5-7 5.5C3 9 3 3 11 3zM2 4h2V2H2a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4h-2v4H2z" clip-rule="evenodd"/></svg></button>
+      <div id="export-menu" class="menu" hidden>
+        <div class="menu-head">CURRENT SELECTION (<span id="export-count">Map Extent</span>)</div>
+        <button id="export-csv" type="button">.csv (selection, or tracts in the map extent)</button>
+        <div class="menu-note">GeoJSON export is not available in this copy; use the GeoPackage under Entire Dataset.</div>
+        <div class="menu-head">ENTIRE DATASET</div>
+        <a id="export-entire" href="#downloads">Download Data</a>
+        <div id="export-msg" class="menu-msg" role="status"></div>
+      </div>
+    </div>
+    <button type="button" class="icon-btn info" data-open="#dlg-guide" aria-label="Quick user guide">i</button>
+  </div>
+</header>
+
+<main id="main">
+  <div id="left">
+<div id="subheader">
+  <div class="household-type">
+    <span class="household-type-title">Select Household Profile</span>
+    <div class="selection-tools">
+      <div id="profile-row" class="buttonRow" role="group" aria-label="Household profile category">
+        <button type="button" data-cat="ALL" class="active" aria-pressed="true">All Households</button>
+        <button type="button" data-cat="INCOME" aria-pressed="false">Income</button>
+        <button type="button" data-cat="TRANSPORTATION" aria-pressed="false">Transportation</button>
+      </div>
+      <select id="profile-select" aria-label="Household profile" hidden></select>
+    </div>
+    <button type="button" class="icon-btn small" data-open="#dlg-profiles" aria-label="About household profiles">i</button>
+  </div>
+  <button id="edit-costs" type="button" class="details-button">Edit Transportation Costs</button>
+</div>
+  <div id="map-wrap">
+    <div id="map" aria-label="Map of transportation cost burden"></div>
+    <div id="scorecards" aria-live="polite"></div>
+    <div class="map-tools">
+      <div id="search-tool" class="tool-box">
+        <button id="search-toggle" type="button" class="tool-btn" aria-label="Search for a place">
+          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0m-1.27 4.936a6.5 6.5 0 1 1 .707-.707l4.136 4.137a.5.5 0 1 1-.707.707z" clip-rule="evenodd"/></svg></button>
+        <div id="search-panel" class="panel" hidden>
+          <div class="panel-head">Search <button id="search-close" type="button" class="close-x" aria-label="Close search">×</button></div>
+          <form id="search-form"><input id="search-input" type="search" placeholder="Find address or place" aria-label="Find address or place" autocomplete="off"><button type="submit" aria-label="Search">⌕</button></form>
+          <ul id="search-results"></ul>
+          <div class="muted tiny">Search © OpenStreetMap contributors (Nominatim). Press Enter to search.</div>
+        </div>
+      </div>
+      <div class="tool-box select-tool">
+        <button id="select-btn" type="button" class="tool-btn wide" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" d="M1.5 9.5v-8h12v5M6 6l3 9 1.5-3.5L14 10z"/></svg> Select</button>
+        <button id="select-menu-btn" type="button" class="tool-btn caret-btn" aria-label="Selection options">▾</button>
+        <button id="clear-select-btn" type="button" class="tool-btn" aria-label="Clear selection"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-dasharray="2 1.5" d="M1.5 1.5h13v13h-13z"/><path stroke="currentColor" d="m9 9 5 5m0-5-5 5"/></svg></button>
+        <div id="select-menu" class="menu" hidden>
+          <div class="menu-head">SELECTION TOOL</div>
+          <label><input type="radio" name="tool" value="rectangle" checked> Rectangle (click &amp; drag)</label>
+          <label><input type="radio" name="tool" value="lasso"> Lasso (click vertices, Enter or double-click to finish)</label>
+          <label><input type="radio" name="tool" value="circle"> Circle (click &amp; drag)</label>
+          <label><input type="radio" name="tool" value="point"> Point (click)</label>
+          <div class="menu-head">SELECTION MODE</div>
+          <label><input type="radio" name="mode" value="intersects" checked> Partially or completely within</label>
+          <label><input type="radio" name="mode" value="contained"> Completely contained by</label>
+          <div class="menu-note">Hold Shift to add to the current selection. Esc exits the tool.</div>
+        </div>
+      </div>
+    </div>
+    <section id="tract-panel" class="tract-panel" hidden aria-label="Census tract information">
+      <button id="tp-close" type="button" class="close-x" aria-label="Close tract information">×</button>
+      <div class="tp-scroll"><div class="tp-content"></div></div>
+    </section>
+    <div id="legend" class="legend" aria-label="Legend"></div>
+    <div id="selected-box" class="selected-box">Selected features: <span id="selected-count">0</span></div>
+    <div class="loading-msg" role="status">Loading profile data…</div>
+    <button id="filters-toggle" type="button" class="filters-toggle" aria-label="Show tract filters">‹</button>
+  </div>
+  </div>
+
+  <aside id="sidebar" aria-label="Filter Census Tracts">
+    <div class="sidebar-head"><h2>Filter Census Tracts</h2>
+      <button type="button" class="icon-btn small" data-open="#dlg-filters" aria-label="About the filters">i</button>
+      <button id="filters-close" type="button" class="close-x mobile-only" aria-label="Close filters">×</button></div>
+    <div id="filters"></div>
+  </aside>
+</main>
+<div id="fatal" hidden></div>
+
+<!-- Dialogs. Text is copied from the original app's configuration (raw/app_mirror/cdn/57/config.json). -->
+<dialog id="dlg-guide" aria-labelledby="dlg-guide-t">
+  <div class="dlg-head"><h2 id="dlg-guide-t">Quick User Guide</h2><button type="button" class="close close-x" aria-label="Close">×</button></div>
+  <div class="dlg-body guide">
+    <h3>Step 1) Search a Location</h3><p>Users can zoom to regions they are familiar with by using the search tool and typing in their desired area. The map will then pan or zoom to the desired location.</p>
+    <h3>Step 2) Select a Household Profile</h3><p>Users can select a household profile for which cost burden estimates are displayed on the map and in the three summary cards. Only one household profile can be selected at a time. Household profile will allow tool users to customize transportation cost burden for certain types of households. Using household types can lead to more precise estimates of the connection between household characteristics and transportation behavior.</p>
+    <h3>Step 3) Filter the Census Tracts</h3><p>The filter census tracts sidebar provides users with options for querying Census tracts by Filtering. Users may use the filter sidebar to query by neighborhood characteristics variables measuring the built environment’s impact on transportation cost burden. The variables may relate to housing costs, walkability, housing density, and access to employment. The neighborhood characteristic variables are drawn from multiple sources and are detailed in the full User Guide.</p>
+    <h3>Step 4) Select Tracts</h3><p>By clicking the “Select” button on the left side of the map, users can select Census tracks within a rectangle, by default, by clicking and dragging. Clicking the ▼ provides the user with different selection options beyond the default rectangle; Rectangle, Lasso, Circle, Line, and Point. User can deselect by right clicking or hitting the unselect icon.</p>
+    <h3>Step 5) Adjust Cost Inputs</h3><p>Users can view and optionally edit the components of transportation costs burden estimates shown for the selected tracts on the map and in the summary cards by selecting the “Edit Transportation Cost” button on the top toolbar. Tracts must be selected to edit the transportation costs.</p>
+    <h3>Step 6) Export Data</h3><p>The entire transportation cost burden data set can be exported as a CSV or JSON file for analysis in any spreadsheet or geographic information systems (GIS) environment. This is limited to 7,500 tracts and it is instead recommended to download the entire dataset. Users can access these download options by selecting the “EXPORT” button in the top right.</p>
+    <h3>User Guides</h3><p><strong>Full User Guide</strong><br>Users can access the full user guide with specific information on tool usage and features. Additionally, users can access the data dictionary and technical documentation to learn about specific variables or model methodology.</p>
+    <p class="archive-note">Archive note: this copy has no Line selection tool or GeoJSON export; see “About this copy”. The user guide and data dictionary are in the DataLumos deposit.</p>
+  </div>
+</dialog>
+
+<dialog id="dlg-profiles" aria-labelledby="dlg-profiles-t">
+  <div class="dlg-head"><h2 id="dlg-profiles-t">Household Profiles</h2><button type="button" class="close close-x" aria-label="Close">×</button></div>
+  <div class="dlg-body">
+    <p>Cost burden information is available for 25 household profiles corresponding to different subsets of households within a Census Tract (e.g. households with zero vehicles). These profiles are briefly summarized below.</p>
+    <h3>All Households</h3><p>Profile 1: Average Household</p>
+    <div class="two-col"><div>
+      <h3>Income Profiles</h3>
+      <h4>Relative Income Quintile (within Census Tracts)</h4>
+      <p>Profile 2: 1st Income Quintile (within Census Tract)<br>Profile 3: 2nd Income Quintile (within Census Tract)<br>Profile 4: 3rd Income Quintile (within Census Tract)<br>Profile 5: 4th Income Quintile (within Census Tract)<br>Profile 6: 5th Income Quintile (within Census Tract)</p>
+      <h4>Fixed Income Ranges</h4>
+      <p>Profile 7: Annual Household Income Less than $24,999<br>Profile 8: Annual Household Income $25,000 to $49,999<br>Profile 9: Annual Household Income $50,000 to $99,999<br>Profile 10: Annual Household Income $100,000 to $149,999<br>Profile 11: Annual Household Income $150,000 or more</p>
+      <h4>Official Poverty Measure</h4>
+      <p>Profile 12: Household Income Below the Federal Poverty Level<br>Profile 13: Household Income 100 – 150% of the Federal Poverty Level<br>Profile 14: Household Income 150% – 200% of the Federal Poverty Level<br>Profile 15: Household Income Greater Than 200% of the Federal Poverty Level</p>
+    </div><div>
+      <h3>Transportation Profiles</h3>
+      <h4>Vehicle Availability</h4>
+      <p>Profile 16: No Cars in Household<br>Profile 17: 1+ Cars in Household but Fewer Cars than Adults<br>Profile 18: 1+ Car per Adult in Household</p>
+      <h4>Transit Availability</h4>
+      <p>Profile 19: No Transit Service Available to Household<br>Profile 20: Limited Transit Availability to Household<br>Profile 21: Transit Service Available to Household</p>
+      <h4>Walkability</h4>
+      <p>Profile 22: Household Within Least Walkable Area<br>Profile 23: Household Within Below Average Walkable Area<br>Profile 24: Household Within Above Average Walkable Area<br>Profile 25: Household Within Most Walkable Area</p>
+    </div></div>
+    <p>For more details, please see the TIAT User Guide.</p>
+  </div>
+</dialog>
+
+<dialog id="dlg-filters" aria-labelledby="dlg-filters-t">
+  <div class="dlg-head"><h2 id="dlg-filters-t">Filters in the Transportation Insecurity Analysis Tool</h2><button type="button" class="close close-x" aria-label="Close">×</button></div>
+  <div class="dlg-body"><p>The Transportation Insecurity Analysis Tool offers users the capability to filter census tracts based on key neighborhood characteristics influencing transportation costs. These filters encompass location, density, traffic safety, environment, and accessibility. Use the filters to query to census tracts desired and the cards will update. The table below gives more information on each of the variables available for filtering. More information can be found in the user guide.</p></div>
+</dialog>
+
+<dialog id="dlg-costs" class="wide" aria-labelledby="dlg-costs-t">
+  <div class="dlg-head"><h2 id="dlg-costs-t">Transportation Cost Burden Adjustment</h2><button type="button" class="close close-x" aria-label="Close">×</button></div>
+  <div class="modal-body"></div>
+</dialog>
+
+<dialog id="dlg-downloads" aria-labelledby="dlg-downloads-t">
+  <div class="dlg-head"><h2 id="dlg-downloads-t">Download the data</h2><button type="button" class="close close-x" aria-label="Close">×</button></div>
+  <div class="dlg-body">
+    <p id="downloads-intro">The complete archived dataset (all 83,351 census tracts × 25 household profiles, with geometry) and its documentation are deposited with DataLumos.</p>
+    <ul id="download-list"></ul>
+    <p class="muted">These files are an archived, unofficial copy. They were not produced or endorsed by BTS or USDOT.</p>
+  </div>
+</dialog>
+
+<dialog id="dlg-about" aria-labelledby="dlg-about-t">
+  <div class="dlg-head"><h2 id="dlg-about-t">About this copy</h2><button type="button" class="close close-x" aria-label="Close">×</button></div>
+  <div class="dlg-body">
+    <p><strong>This is an archived, unofficial copy of the Transportation Insecurity Analysis Tool (TIAT).</strong> It was not produced or endorsed by the Bureau of Transportation Statistics (BTS) or the U.S. Department of Transportation (USDOT).</p>
+    <p>The data were captured on <span class="cap-date">2026-12-06</span> from the public ArcGIS Online feature service behind the original app and are shown here without changes to any data value. The map, cards, filters, cost editor and export were rebuilt as a static web page that needs no ArcGIS account.</p>
+    <p>Differences from the original: basemap (OpenFreeMap instead of Esri Light Gray Canvas), place search (OpenStreetMap Nominatim instead of the Esri geocoder), state boundaries (U.S. Census Bureau 2021 cartographic boundaries instead of Esri’s generalized states), no Line selection tool, no GeoJSON export, and no “Back to ETC Explorer” link.</p>
+    <p>Map data © OpenStreetMap contributors, tiles by OpenFreeMap. State boundaries: U.S. Census Bureau.</p>
+  </div>
+</dialog>
+</body>
+</html>

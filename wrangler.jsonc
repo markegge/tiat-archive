@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tiat-archive",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Code (index.html, css/, js/) is served as static assets from app/. The generated data and
+  // tiles are excluded via app/.assetsignore and served from R2 by the Worker.
+  "assets": {
+    "directory": "./app",
+    "binding": "ASSETS",
+    "run_worker_first": ["/tiles/*", "/data/*"]
+  },
+  "r2_buckets": [
+    { "binding": "BUCKET", "bucket_name": "tiat-archive" }
+  ],
+  "routes": [
+    { "pattern": "tiat.egge.us", "custom_domain": true }
+  ],
+  "observability": { "enabled": true }
+}

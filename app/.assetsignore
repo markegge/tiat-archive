@@ -1,0 +1,7 @@
+# Served from R2 by the Worker, not as static assets
+data/
+tiles/
+# Repo docs and config, not part of the site
+*.md
+.gitignore
+.assetsignore
